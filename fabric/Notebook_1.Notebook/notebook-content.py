@@ -105,6 +105,56 @@ print("\nDiagnostics completed.")
 
 # CELL ********************
 
+# Disconnect the current Fabric workspace from Git
+
+import requests
+import notebookutils
+
+WORKSPACE_ID = notebookutils.runtime.context["currentWorkspaceId"]
+
+API = "https://api.fabric.microsoft.com/v1"
+HEADERS = {
+    "Authorization": f"Bearer {notebookutils.credentials.getToken('pbi')}"
+}
+
+url = f"{API}/workspaces/{WORKSPACE_ID}/git/disconnect"
+
+response = requests.post(url, headers=HEADERS)
+
+if response.status_code == 200:
+    print("Successfully disconnected workspace from Git.")
+elif response.status_code == 202:
+    print("Disconnect operation accepted. Check operation status.")
+elif response.status_code == 400 and "WorkspaceNotConnectedToGit" in response.text:
+    print("Workspace is already disconnected.")
+else:
+    raise Exception(f"Disconnect failed: {response.status_code} - {response.text}")
+
+# Verify disconnection
+check = requests.get(
+    f"{API}/workspaces/{WORKSPACE_ID}/git/connection",
+    headers=HEADERS
+)
+
+check.raise_for_status()
+state = check.json()["gitConnectionState"]
+
+print("Current Git state:", state)
+
+if state == "NotConnected":
+    print("Ready to connect to the test3 branch.")
+else:
+    print("Workspace is not yet disconnected. Do not run the connection script.")
+
+# METADATA ********************
+
+# META {
+# META   "language": "python",
+# META   "language_group": "synapse_pyspark"
+# META }
+
+# CELL ********************
+
 import time, requests, notebookutils
 
 WORKSPACE_ID      = notebookutils.runtime.context["currentWorkspaceId"]
